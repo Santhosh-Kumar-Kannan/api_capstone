@@ -1,0 +1,33 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/categories/:category_id'
+order: 9000
+pathVariables:
+  - key: category_id
+    value: '999999'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Anything"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('explains which category is missing', () => {
+        pm.expect(pm.response.json().detail).to.eql('Category 999999 not found');
+      });

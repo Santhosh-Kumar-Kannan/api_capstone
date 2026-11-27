@@ -1,0 +1,31 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/categories'
+order: 6000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "{{created_category_name}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      pm.test('status is 409', () => pm.response.to.have.status(409));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('says the name is taken', () => {
+        const name = pm.collectionVariables.get('created_category_name');
+        pm.expect(pm.response.json().detail).to.eql(`Category named '${name}' already exists`);
+      });

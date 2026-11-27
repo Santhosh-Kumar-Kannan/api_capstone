@@ -1,0 +1,12 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/categories/:category_id'
+order: 11000
+pathVariables:
+  - key: category_id
+    value: '{{created_category_id}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 204', () => pm.response.to.have.status(204));
+      pm.test('response has no body', () => pm.expect(pm.response.text()).to.eql(''));

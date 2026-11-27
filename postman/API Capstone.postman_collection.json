@@ -1,31 +1,26 @@
 {
   "info": {
     "name": "API Capstone",
-    "description": "REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first.",
+    "description": "REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first. Run the Categories folder in order - Create category stores the id that the update and delete requests use.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "created_category_id",
+      "value": ""
+    },
+    {
+      "key": "created_category_name",
+      "value": ""
     }
   ],
   "item": [
     {
       "name": "Health",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{base_url}}/health",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "health"
-          ]
-        }
-      },
       "event": [
         {
           "listen": "test",
@@ -46,26 +41,26 @@
             ]
           }
         }
-      ]
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
     },
     {
       "name": "Categories",
       "item": [
         {
           "name": "List categories",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/categories",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "categories"
-              ]
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -90,30 +85,23 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Get category by id",
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/categories/:category_id",
+              "raw": "{{base_url}}/categories",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "categories",
-                ":category_id"
-              ],
-              "variable": [
-                {
-                  "key": "category_id",
-                  "value": "1"
-                }
+                "categories"
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "Get category by id",
           "event": [
             {
               "listen": "test",
@@ -136,10 +124,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Get category - not found",
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -155,11 +140,14 @@
               "variable": [
                 {
                   "key": "category_id",
-                  "value": "999999"
+                  "value": "1"
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "Get category - not found",
           "event": [
             {
               "listen": "test",
@@ -183,10 +171,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Get category - invalid id",
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -202,11 +187,14 @@
               "variable": [
                 {
                   "key": "category_id",
-                  "value": "abc"
+                  "value": "999999"
                 }
               ]
             }
-          },
+          }
+        },
+        {
+          "name": "Get category - invalid id",
           "event": [
             {
               "listen": "test",
@@ -242,39 +230,503 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create category",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A unique name per run, so the request never collides with existing data.",
+                  "pm.collectionVariables.set('created_category_name', `Postman ${Date.now()}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'name'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    name: { type: 'string', minLength: 1 },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('returns the name that was sent', () => {",
+                  "  pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('created_category_name'));",
+                  "});",
+                  "",
+                  "// Later requests update and delete this category.",
+                  "pm.collectionVariables.set('created_category_id', String(pm.response.json().id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{created_category_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create category - duplicate name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('says the name is taken', () => {",
+                  "  const name = pm.collectionVariables.get('created_category_name');",
+                  "  pm.expect(pm.response.json().detail).to.eql(`Category named '${name}' already exists`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{created_category_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create category - empty name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the name field in the body', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['body', 'name']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'name'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    name: { type: 'string', minLength: 1 },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('keeps the id and returns the new name', () => {",
+                  "  const category = pm.response.json();",
+                  "  pm.expect(String(category.id)).to.eql(pm.collectionVariables.get('created_category_id'));",
+                  "  pm.expect(category.name).to.eql(`${pm.collectionVariables.get('created_category_name')} renamed`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "{{created_category_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{created_category_name}} renamed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update category - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('explains which category is missing', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql('Category 999999 not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Anything\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update category - empty name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the name field in the body', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['body', 'name']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "{{created_category_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));",
+                  "pm.test('response has no body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "{{created_category_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete category - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "// Deletes the same category again, which also proves the previous request removed it.",
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('explains which category is missing', () => {",
+                  "  const id = pm.collectionVariables.get('created_category_id');",
+                  "  pm.expect(pm.response.json().detail).to.eql(`Category ${id} not found`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "{{created_category_id}}"
+                }
+              ]
+            }
+          }
         }
       ]
     },
     {
       "name": "GraphQL health",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base_url}}/graphql",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "graphql"
-          ]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"query\": \"{ health }\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
       "event": [
         {
           "listen": "test",
@@ -302,7 +754,34 @@
             ]
           }
         }
-      ]
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "graphql"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"{ health }\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
     }
   ]
 }

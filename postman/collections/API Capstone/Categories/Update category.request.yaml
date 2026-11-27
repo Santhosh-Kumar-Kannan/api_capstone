@@ -1,0 +1,36 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/categories/:category_id'
+order: 8000
+pathVariables:
+  - key: category_id
+    value: '{{created_category_id}}'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "{{created_category_name}} renamed"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['id', 'name'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'integer' },
+          name: { type: 'string', minLength: 1 },
+        },
+      };
+
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('keeps the id and returns the new name', () => {
+        const category = pm.response.json();
+        pm.expect(String(category.id)).to.eql(pm.collectionVariables.get('created_category_id'));
+        pm.expect(category.name).to.eql(`${pm.collectionVariables.get('created_category_name')} renamed`);
+      });

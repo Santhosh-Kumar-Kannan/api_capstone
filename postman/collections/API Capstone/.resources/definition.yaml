@@ -1,6 +1,12 @@
 $kind: collection
 name: API Capstone
-description: REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first.
+description: REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first. Run the Categories folder in order - Create category stores the id that the update and delete requests use.
 variables:
   - key: base_url
     value: 'http://127.0.0.1:8000'
+  - key: created_category_id
+    value: ''
+    description: Set by Create category; used by the update and delete requests.
+  - key: created_category_name
+    value: ''
+    description: Set by Create category before it is sent.

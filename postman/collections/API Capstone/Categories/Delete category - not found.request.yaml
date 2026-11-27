@@ -1,0 +1,26 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/categories/:category_id'
+order: 12000
+pathVariables:
+  - key: category_id
+    value: '{{created_category_id}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      // Deletes the same category again, which also proves the previous request removed it.
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('explains which category is missing', () => {
+        const id = pm.collectionVariables.get('created_category_id');
+        pm.expect(pm.response.json().detail).to.eql(`Category ${id} not found`);
+      });
