@@ -1,3 +1,4 @@
 fastapi[standard]==0.165.0
 SQLAlchemy==2.1.9
 strawberry-graphql[fastapi]==0.341.3
+pytest==9.2.0
