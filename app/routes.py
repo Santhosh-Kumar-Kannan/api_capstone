@@ -7,10 +7,11 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Category, Expense
+from app.queries import select_expenses
 from app.schemas import (
     CategoryCreate,
     CategoryRead,
@@ -152,14 +153,7 @@ def list_expenses(
             ["query", "to_date"], "to_date must not be before from_date", to_date.isoformat()
         )
 
-    query = select(Expense).options(selectinload(Expense.category))
-    if category_id is not None:
-        query = query.where(Expense.category_id == category_id)
-    if from_date is not None:
-        query = query.where(Expense.spent_on >= from_date)
-    if to_date is not None:
-        query = query.where(Expense.spent_on <= to_date)
-    return db.scalars(query.order_by(Expense.spent_on, Expense.id)).all()
+    return db.scalars(select_expenses(category_id, from_date, to_date)).all()
 
 
 @router.post(
