@@ -1,0 +1,75 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/graphql'
+order: 9000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "query": "mutation ($input: AddExpenseInput!) { addExpense(input: $input) { id amount description spentOn category { id name } } }",
+      "variables": {
+        "input": {
+          "amount": 19.99,
+          "description": "Postman GraphQL expense",
+          "spentOn": "2026-11-21",
+          "categoryId": {{graphql_mutation_category_id}}
+        }
+      }
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['data'],
+        additionalProperties: false,
+        properties: {
+          data: {
+            type: 'object',
+            required: ['addExpense'],
+            additionalProperties: false,
+            properties: {
+              addExpense: {
+                type: 'object',
+                required: ['id', 'amount', 'description', 'spentOn', 'category'],
+                additionalProperties: false,
+                properties: {
+                  id: { type: 'integer' },
+                  amount: { type: 'number', exclusiveMinimum: 0 },
+                  description: { type: 'string', minLength: 1 },
+                  spentOn: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+                  category: {
+                    type: 'object',
+                    required: ['id', 'name'],
+                    additionalProperties: false,
+                    properties: {
+                      id: { type: 'integer' },
+                      name: { type: 'string', minLength: 1 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      };
+
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('response matches the addExpense schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('returns what was sent, with the nested category', () => {
+        const expense = pm.response.json().data.addExpense;
+        pm.expect(expense.amount).to.eql(19.99);
+        pm.expect(expense.description).to.eql('Postman GraphQL expense');
+        pm.expect(expense.spentOn).to.eql('2026-11-21');
+        pm.expect(String(expense.category.id)).to.eql(pm.collectionVariables.get('graphql_mutation_category_id'));
+        pm.expect(expense.category.name).to.eql(pm.collectionVariables.get('graphql_mutation_category_name'));
+      });
+
+      // deleteExpense removes this expense.
+      const created = pm.response.json().data;
+      if (created && created.addExpense) {
+        pm.collectionVariables.set('graphql_expense_id', String(created.addExpense.id));
+      }

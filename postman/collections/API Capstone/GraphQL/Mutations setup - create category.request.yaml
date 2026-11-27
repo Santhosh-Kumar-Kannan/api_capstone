@@ -1,0 +1,24 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/categories'
+order: 8000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "{{graphql_mutation_category_name}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // A unique name per run, so the request never collides with existing data.
+      pm.collectionVariables.set('graphql_mutation_category_name', `Postman GraphQL ${Date.now()}`);
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+
+      // The mutation requests below add their expense to this category.
+      pm.collectionVariables.set('graphql_mutation_category_id', String(pm.response.json().id));

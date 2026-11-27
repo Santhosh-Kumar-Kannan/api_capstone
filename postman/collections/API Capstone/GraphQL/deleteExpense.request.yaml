@@ -1,0 +1,23 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/graphql'
+order: 12000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "query": "mutation ($id: Int!) { deleteExpense(id: $id) { success } }",
+      "variables": {
+        "id": {{graphql_expense_id}}
+      }
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('returns success true and no errors', () => {
+        pm.expect(pm.response.json()).to.eql({ data: { deleteExpense: { success: true } } });
+      });
