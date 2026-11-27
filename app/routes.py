@@ -1,9 +1,11 @@
 """REST endpoints."""
 
+import calendar
 from datetime import date
+from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -16,6 +18,7 @@ from app.schemas import (
     ExpenseCreate,
     ExpenseRead,
     ExpenseUpdate,
+    SummaryRead,
 )
 
 router = APIRouter()
@@ -201,3 +204,46 @@ def delete_expense(expense_id: int, db: Session = Depends(get_db)) -> None:
     expense = get_expense_or_404(expense_id, db)
     db.delete(expense)
     db.commit()
+
+
+@router.get("/summary", response_model=SummaryRead)
+def get_summary(
+    month: str = Query(
+        pattern=r"^\d{4}-(0[1-9]|1[0-2])$",
+        description="Month to summarise, as YYYY-MM",
+        examples=["2026-11"],
+    ),
+    db: Session = Depends(get_db),
+):
+    """Total spend for one month, broken down by category (largest first)."""
+    year, month_number = (int(part) for part in month.split("-"))
+    try:
+        first_day = date(year, month_number, 1)
+    except ValueError:  # year 0000 passes the pattern but is not a real date
+        raise validation_error(["query", "month"], "month is not a valid YYYY-MM", month)
+    last_day = date(year, month_number, calendar.monthrange(year, month_number)[1])
+
+    category_total = func.sum(Expense.amount)
+    rows = db.execute(
+        select(Category.name, category_total)
+        .join(Expense.category)
+        .where(Expense.spent_on >= first_day, Expense.spent_on <= last_day)
+        .group_by(Category.id)
+        .order_by(category_total.desc(), Category.name)
+    ).all()
+
+    cents = Decimal("0.01")
+    totals = [(name, Decimal(total).quantize(cents)) for name, total in rows]
+    month_total = sum((total for _, total in totals), Decimal("0"))
+    return {
+        "month": month,
+        "total": month_total,
+        "categories": [
+            {
+                "name": name,
+                "total": total,
+                "percentage": round(total / month_total * 100, 2),
+            }
+            for name, total in totals
+        ],
+    }

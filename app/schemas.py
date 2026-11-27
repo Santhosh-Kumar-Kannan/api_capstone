@@ -55,3 +55,15 @@ class ExpenseRead(BaseModel):
     description: str
     spent_on: date
     category: CategoryRead
+
+
+class CategorySpend(BaseModel):
+    name: str
+    total: float
+    percentage: float
+
+
+class SummaryRead(BaseModel):
+    month: str
+    total: float
+    categories: list[CategorySpend]
