@@ -4,7 +4,7 @@ FastAPI application exposing REST and GraphQL (Strawberry) over SQLAlchemy.
 
 ## Setup
 
-Requires Python 3.10 or newer.
+Requires Python 3.11 or newer.
 
 ```
 python3 -m venv .venv
