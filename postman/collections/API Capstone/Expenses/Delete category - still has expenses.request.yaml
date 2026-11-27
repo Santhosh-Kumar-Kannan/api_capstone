@@ -1,0 +1,25 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/categories/:category_id'
+order: 15000
+pathVariables:
+  - key: category_id
+    value: '{{expense_category_id}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      pm.test('status is 409', () => pm.response.to.have.status(409));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('says the category still has expenses', () => {
+        const id = pm.collectionVariables.get('expense_category_id');
+        pm.expect(pm.response.json().detail).to.eql(`Category ${id} still has expenses and cannot be deleted`);
+      });

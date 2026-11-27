@@ -1,0 +1,24 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/expenses/:expense_id'
+order: 7000
+pathVariables:
+  - key: expense_id
+    value: '999999'
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('explains which expense is missing', () => {
+        pm.expect(pm.response.json().detail).to.eql('Expense 999999 not found');
+      });

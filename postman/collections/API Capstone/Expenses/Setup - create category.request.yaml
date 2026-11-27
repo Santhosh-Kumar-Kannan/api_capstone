@@ -1,0 +1,35 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/categories'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "{{expense_category_name}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // A unique name per run, so the request never collides with existing data.
+      pm.collectionVariables.set('expense_category_name', `Postman expenses ${Date.now()}`);
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['id', 'name'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'integer' },
+          name: { type: 'string', minLength: 1 },
+        },
+      };
+
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));
+
+      // Every expense request in this folder uses this category.
+      pm.collectionVariables.set('expense_category_id', String(pm.response.json().id));

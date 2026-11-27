@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "API Capstone",
-    "description": "REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first. Run the Categories folder in order - Create category stores the id that the update and delete requests use.",
+    "description": "REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first. Run each folder in order - the create requests store the ids that later requests use, and the last requests delete what was created.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,6 +15,18 @@
     },
     {
       "key": "created_category_name",
+      "value": ""
+    },
+    {
+      "key": "expense_category_id",
+      "value": ""
+    },
+    {
+      "key": "expense_category_name",
+      "value": ""
+    },
+    {
+      "key": "created_expense_id",
       "value": ""
     }
   ],
@@ -718,6 +730,1055 @@
                 {
                   "key": "category_id",
                   "value": "{{created_category_id}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "item": [
+        {
+          "name": "Setup - create category",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A unique name per run, so the request never collides with existing data.",
+                  "pm.collectionVariables.set('expense_category_name', `Postman expenses ${Date.now()}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'name'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    name: { type: 'string', minLength: 1 },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "",
+                  "// Every expense request in this folder uses this category.",
+                  "pm.collectionVariables.set('expense_category_id', String(pm.response.json().id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{expense_category_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'amount', 'description', 'spent_on', 'category'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    amount: { type: 'number', exclusiveMinimum: 0 },",
+                  "    description: { type: 'string', minLength: 1 },",
+                  "    spent_on: { type: 'string', pattern: '^\\\\d{4}-\\\\d{2}-\\\\d{2}$' },",
+                  "    category: {",
+                  "      type: 'object',",
+                  "      required: ['id', 'name'],",
+                  "      additionalProperties: false,",
+                  "      properties: {",
+                  "        id: { type: 'integer' },",
+                  "        name: { type: 'string', minLength: 1 },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('response matches the expense schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('returns what was sent, with the category name', () => {",
+                  "  const expense = pm.response.json();",
+                  "  pm.expect(expense.amount).to.eql(42.5);",
+                  "  pm.expect(expense.description).to.eql('Postman lunch');",
+                  "  pm.expect(expense.spent_on).to.eql('2026-11-15');",
+                  "  pm.expect(String(expense.category.id)).to.eql(pm.collectionVariables.get('expense_category_id'));",
+                  "  pm.expect(expense.category.name).to.eql(pm.collectionVariables.get('expense_category_name'));",
+                  "});",
+                  "",
+                  "// Later requests read, update and delete this expense.",
+                  "pm.collectionVariables.set('created_expense_id', String(pm.response.json().id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 42.5,\n  \"description\": \"Postman lunch\",\n  \"spent_on\": \"2026-11-15\",\n  \"category_id\": {{expense_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create expense - negative amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the amount field in the body', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['body', 'amount']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -5,\n  \"description\": \"Postman lunch\",\n  \"spent_on\": \"2026-11-15\",\n  \"category_id\": {{expense_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create expense - invalid date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the spent_on field in the body', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['body', 'spent_on']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 42.5,\n  \"description\": \"Postman lunch\",\n  \"spent_on\": \"2026-02-30\",\n  \"category_id\": {{expense_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create expense - unknown category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the category_id field in the body', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['body', 'category_id']);",
+                  "});",
+                  "pm.test('says the category does not exist', () => {",
+                  "  pm.expect(pm.response.json().detail[0].msg).to.eql('Category 999999 does not exist');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 42.5,\n  \"description\": \"Postman lunch\",\n  \"spent_on\": \"2026-11-15\",\n  \"category_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get expense by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'amount', 'description', 'spent_on', 'category'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    amount: { type: 'number', exclusiveMinimum: 0 },",
+                  "    description: { type: 'string', minLength: 1 },",
+                  "    spent_on: { type: 'string', pattern: '^\\\\d{4}-\\\\d{2}-\\\\d{2}$' },",
+                  "    category: {",
+                  "      type: 'object',",
+                  "      required: ['id', 'name'],",
+                  "      additionalProperties: false,",
+                  "      properties: {",
+                  "        id: { type: 'integer' },",
+                  "        name: { type: 'string', minLength: 1 },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the expense schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('returns the created expense with its category name', () => {",
+                  "  const expense = pm.response.json();",
+                  "  pm.expect(String(expense.id)).to.eql(pm.collectionVariables.get('created_expense_id'));",
+                  "  pm.expect(expense.category.name).to.eql(pm.collectionVariables.get('expense_category_name'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "{{created_expense_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get expense - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('explains which expense is missing', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql('Expense 999999 not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "999999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List expenses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'array',",
+                  "  items: {",
+                  "    type: 'object',",
+                  "    required: ['id', 'amount', 'description', 'spent_on', 'category'],",
+                  "    additionalProperties: false,",
+                  "    properties: {",
+                  "      id: { type: 'integer' },",
+                  "      amount: { type: 'number', exclusiveMinimum: 0 },",
+                  "      description: { type: 'string', minLength: 1 },",
+                  "      spent_on: { type: 'string', pattern: '^\\\\d{4}-\\\\d{2}-\\\\d{2}$' },",
+                  "      category: {",
+                  "        type: 'object',",
+                  "        required: ['id', 'name'],",
+                  "        additionalProperties: false,",
+                  "        properties: {",
+                  "          id: { type: 'integer' },",
+                  "          name: { type: 'string', minLength: 1 },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the expense list schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('includes the created expense', () => {",
+                  "  const ids = pm.response.json().map((expense) => String(expense.id));",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('created_expense_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List expenses - category and date range",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'array',",
+                  "  items: {",
+                  "    type: 'object',",
+                  "    required: ['id', 'amount', 'description', 'spent_on', 'category'],",
+                  "    additionalProperties: false,",
+                  "    properties: {",
+                  "      id: { type: 'integer' },",
+                  "      amount: { type: 'number', exclusiveMinimum: 0 },",
+                  "      description: { type: 'string', minLength: 1 },",
+                  "      spent_on: { type: 'string', pattern: '^\\\\d{4}-\\\\d{2}-\\\\d{2}$' },",
+                  "      category: {",
+                  "        type: 'object',",
+                  "        required: ['id', 'name'],",
+                  "        additionalProperties: false,",
+                  "        properties: {",
+                  "          id: { type: 'integer' },",
+                  "          name: { type: 'string', minLength: 1 },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the expense list schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('returns only the created expense', () => {",
+                  "  const expenses = pm.response.json();",
+                  "  pm.expect(expenses).to.have.lengthOf(1);",
+                  "  pm.expect(String(expenses[0].id)).to.eql(pm.collectionVariables.get('created_expense_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses?category_id={{expense_category_id}}&from_date=2026-11-01&to_date=2026-11-30",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "category_id",
+                  "value": "{{expense_category_id}}"
+                },
+                {
+                  "key": "from_date",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "to_date",
+                  "value": "2026-11-30"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List expenses - date range excludes it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('returns an empty list', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses?category_id={{expense_category_id}}&from_date=2026-12-01",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "category_id",
+                  "value": "{{expense_category_id}}"
+                },
+                {
+                  "key": "from_date",
+                  "value": "2026-12-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List expenses - invalid date filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the from_date query parameter', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['query', 'from_date']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses?from_date=not-a-date",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "from_date",
+                  "value": "not-a-date"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'amount', 'description', 'spent_on', 'category'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    amount: { type: 'number', exclusiveMinimum: 0 },",
+                  "    description: { type: 'string', minLength: 1 },",
+                  "    spent_on: { type: 'string', pattern: '^\\\\d{4}-\\\\d{2}-\\\\d{2}$' },",
+                  "    category: {",
+                  "      type: 'object',",
+                  "      required: ['id', 'name'],",
+                  "      additionalProperties: false,",
+                  "      properties: {",
+                  "        id: { type: 'integer' },",
+                  "        name: { type: 'string', minLength: 1 },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the expense schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('keeps the id and returns the new values', () => {",
+                  "  const expense = pm.response.json();",
+                  "  pm.expect(String(expense.id)).to.eql(pm.collectionVariables.get('created_expense_id'));",
+                  "  pm.expect(expense.amount).to.eql(60.75);",
+                  "  pm.expect(expense.description).to.eql('Postman dinner');",
+                  "  pm.expect(expense.spent_on).to.eql('2026-11-20');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "{{created_expense_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 60.75,\n  \"description\": \"Postman dinner\",\n  \"spent_on\": \"2026-11-20\",\n  \"category_id\": {{expense_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update expense - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('explains which expense is missing', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql('Expense 999999 not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 42.5,\n  \"description\": \"Postman lunch\",\n  \"spent_on\": \"2026-11-15\",\n  \"category_id\": {{expense_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update expense - zero amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the amount field in the body', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['body', 'amount']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "{{created_expense_id}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0,\n  \"description\": \"Postman lunch\",\n  \"spent_on\": \"2026-11-15\",\n  \"category_id\": {{expense_category_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete category - still has expenses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('says the category still has expenses', () => {",
+                  "  const id = pm.collectionVariables.get('expense_category_id');",
+                  "  pm.expect(pm.response.json().detail).to.eql(`Category ${id} still has expenses and cannot be deleted`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "{{expense_category_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));",
+                  "pm.test('response has no body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "{{created_expense_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete expense - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "// Deletes the same expense again, which also proves the previous request removed it.",
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/expenses/:expense_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "expenses",
+                ":expense_id"
+              ],
+              "variable": [
+                {
+                  "key": "expense_id",
+                  "value": "{{created_expense_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - delete category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "{{expense_category_id}}"
                 }
               ]
             }

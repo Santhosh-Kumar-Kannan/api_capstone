@@ -1,0 +1,22 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/expenses/:expense_id'
+order: 17000
+pathVariables:
+  - key: expense_id
+    value: '{{created_expense_id}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      // Deletes the same expense again, which also proves the previous request removed it.
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));

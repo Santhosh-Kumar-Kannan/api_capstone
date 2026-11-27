@@ -1,0 +1,36 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/expenses/:expense_id'
+order: 13000
+pathVariables:
+  - key: expense_id
+    value: '999999'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": 42.5,
+      "description": "Postman lunch",
+      "spent_on": "2026-11-15",
+      "category_id": {{expense_category_id}}
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['detail'],
+        additionalProperties: false,
+        properties: {
+          detail: { type: 'string' },
+        },
+      };
+
+      pm.test('status is 404', () => pm.response.to.have.status(404));
+      pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('explains which expense is missing', () => {
+        pm.expect(pm.response.json().detail).to.eql('Expense 999999 not found');
+      });

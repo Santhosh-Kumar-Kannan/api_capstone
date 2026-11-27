@@ -1,0 +1,52 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/expenses/:expense_id'
+order: 12000
+pathVariables:
+  - key: expense_id
+    value: '{{created_expense_id}}'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": 60.75,
+      "description": "Postman dinner",
+      "spent_on": "2026-11-20",
+      "category_id": {{expense_category_id}}
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['id', 'amount', 'description', 'spent_on', 'category'],
+        additionalProperties: false,
+        properties: {
+          id: { type: 'integer' },
+          amount: { type: 'number', exclusiveMinimum: 0 },
+          description: { type: 'string', minLength: 1 },
+          spent_on: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          category: {
+            type: 'object',
+            required: ['id', 'name'],
+            additionalProperties: false,
+            properties: {
+              id: { type: 'integer' },
+              name: { type: 'string', minLength: 1 },
+            },
+          },
+        },
+      };
+
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('response matches the expense schema', () => pm.response.to.have.jsonSchema(schema));
+      pm.test('keeps the id and returns the new values', () => {
+        const expense = pm.response.json();
+        pm.expect(String(expense.id)).to.eql(pm.collectionVariables.get('created_expense_id'));
+        pm.expect(expense.amount).to.eql(60.75);
+        pm.expect(expense.description).to.eql('Postman dinner');
+        pm.expect(expense.spent_on).to.eql('2026-11-20');
+      });
