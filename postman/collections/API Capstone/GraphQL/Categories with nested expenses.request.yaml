@@ -1,0 +1,76 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/graphql'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "query": "{ categories { id name expenses { id amount description spentOn } } }"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'object',
+        required: ['data'],
+        additionalProperties: false,
+        properties: {
+          data: {
+            type: 'object',
+            required: ['categories'],
+            additionalProperties: false,
+            properties: {
+              categories: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['id', 'name', 'expenses'],
+                  additionalProperties: false,
+                  properties: {
+                    id: { type: 'integer' },
+                    name: { type: 'string', minLength: 1 },
+                    expenses: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        required: ['id', 'amount', 'description', 'spentOn'],
+                        additionalProperties: false,
+                        properties: {
+                          id: { type: 'integer' },
+                          amount: { type: 'number', exclusiveMinimum: 0 },
+                          description: { type: 'string', minLength: 1 },
+                          spentOn: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      };
+
+            const categories = pm.response.json().data.categories;
+
+            pm.test('status is 200', () => pm.response.to.have.status(200));
+            pm.test('response matches the categories schema', () => pm.response.to.have.jsonSchema(schema));
+            pm.test('each category lists its expenses oldest first', () => {
+              categories.forEach((category) => {
+                const dates = category.expenses.map((expense) => expense.spentOn);
+                pm.expect(dates).to.eql([...dates].sort());
+              });
+            });
+
+            // The filtered request below uses a category that has expenses.
+            const withExpenses = categories.find((category) => category.expenses.length > 0);
+            pm.test('at least one category has expenses (run the seed script first)', () => {
+              pm.expect(withExpenses).to.not.be.undefined;
+            });
+            if (withExpenses) {
+              pm.collectionVariables.set('graphql_category_id', String(withExpenses.id));
+            }

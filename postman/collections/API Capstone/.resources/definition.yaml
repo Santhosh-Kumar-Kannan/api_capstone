@@ -19,3 +19,6 @@ variables:
   - key: created_expense_id
     value: ''
     description: Set by Expenses / Create expense; used by the get, update and delete requests.
+  - key: graphql_category_id
+    value: ''
+    description: Set by GraphQL / Categories with nested expenses; a category that has expenses.
