@@ -1,0 +1,22 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/categories'
+order: 1000
+scripts:
+  - type: afterResponse
+    code: |-
+      const schema = {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['id', 'name'],
+          additionalProperties: false,
+          properties: {
+            id: { type: 'integer' },
+            name: { type: 'string', minLength: 1 },
+          },
+        },
+      };
+
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('response matches the category list schema', () => pm.response.to.have.jsonSchema(schema));

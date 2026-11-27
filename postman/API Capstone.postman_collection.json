@@ -1,0 +1,308 @@
+{
+  "info": {
+    "name": "API Capstone",
+    "description": "REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schema = {",
+              "  type: 'object',",
+              "  required: ['status'],",
+              "  additionalProperties: false,",
+              "  properties: {",
+              "    status: { type: 'string', enum: ['ok'] },",
+              "  },",
+              "};",
+              "",
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('response matches the health schema', () => pm.response.to.have.jsonSchema(schema));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'array',",
+                  "  items: {",
+                  "    type: 'object',",
+                  "    required: ['id', 'name'],",
+                  "    additionalProperties: false,",
+                  "    properties: {",
+                  "      id: { type: 'integer' },",
+                  "      name: { type: 'string', minLength: 1 },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the category list schema', () => pm.response.to.have.jsonSchema(schema));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get category by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'name'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    name: { type: 'string', minLength: 1 },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('returns the requested category', () => pm.expect(pm.response.json().id).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get category - not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: { type: 'string' },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('response matches the error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('explains which category is missing', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql('Category 999999 not found');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get category - invalid id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/:category_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                ":category_id"
+              ],
+              "variable": [
+                {
+                  "key": "category_id",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const schema = {",
+                  "  type: 'object',",
+                  "  required: ['detail'],",
+                  "  additionalProperties: false,",
+                  "  properties: {",
+                  "    detail: {",
+                  "      type: 'array',",
+                  "      minItems: 1,",
+                  "      items: {",
+                  "        type: 'object',",
+                  "        required: ['type', 'loc', 'msg'],",
+                  "        properties: {",
+                  "          type: { type: 'string' },",
+                  "          loc: { type: 'array', items: { type: ['string', 'integer'] } },",
+                  "          msg: { type: 'string' },",
+                  "        },",
+                  "      },",
+                  "    },",
+                  "  },",
+                  "};",
+                  "",
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('response matches the validation error schema', () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test('points at the category_id path parameter', () => {",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.eql(['path', 'category_id']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GraphQL health",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "graphql"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"{ health }\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schema = {",
+              "  type: 'object',",
+              "  required: ['data'],",
+              "  additionalProperties: false,",
+              "  properties: {",
+              "    data: {",
+              "      type: 'object',",
+              "      required: ['health'],",
+              "      additionalProperties: false,",
+              "      properties: {",
+              "        health: { type: 'string', enum: ['ok'] },",
+              "      },",
+              "    },",
+              "  },",
+              "};",
+              "",
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('response matches the GraphQL health schema', () => pm.response.to.have.jsonSchema(schema));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

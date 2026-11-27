@@ -1,0 +1,6 @@
+$kind: collection
+name: API Capstone
+description: REST and GraphQL requests for the API Capstone FastAPI app. Start the server with `fastapi dev app/main.py` and seed it with `python -m app.seed` first.
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:8000'
