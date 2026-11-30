@@ -1,6 +1,7 @@
 # API Capstone
 
-FastAPI application exposing REST and GraphQL (Strawberry) over SQLAlchemy.
+FastAPI application exposing REST and GraphQL (Strawberry) over SQLAlchemy, with a
+single-page frontend (`app/static/index.html`) served by the same app.
 
 ## Setup
 
@@ -14,5 +15,6 @@ python -m app.seed
 fastapi dev app/main.py
 ```
 
+- Web page: http://127.0.0.1:8000/
 - REST docs: http://127.0.0.1:8000/docs
 - GraphQL: http://127.0.0.1:8000/graphql

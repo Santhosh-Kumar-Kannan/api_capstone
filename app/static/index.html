@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Tracker</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --text: #1c2330;
+      --muted: #667085;
+      --border: #dfe3ea;
+      --accent: #2f6fed;
+      --accent-text: #ffffff;
+      --bar: #c9daff;
+      --error-bg: #fdecec;
+      --error-text: #a4262c;
+      --ok-bg: #e7f6ec;
+      --ok-text: #1b6b3a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151b;
+        --surface: #1b2029;
+        --text: #e7eaf0;
+        --muted: #98a2b3;
+        --border: #2d3442;
+        --accent: #6b9bff;
+        --accent-text: #0d1117;
+        --bar: #2a3d66;
+        --error-bg: #3a1d1f;
+        --error-text: #ffb3b3;
+        --ok-bg: #173324;
+        --ok-text: #9be3b5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    header, main { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+    header { padding-top: 28px; padding-bottom: 8px; }
+    h1 { margin: 0; font-size: 26px; }
+    h2 { margin: 0 0 14px; font-size: 17px; }
+    .sub { margin: 4px 0 0; color: var(--muted); }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      padding-bottom: 40px;
+    }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    #expenses-section, #page-error { grid-column: 1 / -1; }
+    @media (max-width: 760px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    label { display: block; margin-bottom: 12px; font-weight: 600; font-size: 13px; }
+    input, select, button { font: inherit; color: inherit; }
+    input, select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-weight: 400;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button {
+      padding: 9px 16px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .message { margin: 12px 0 0; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
+    .message.error { background: var(--error-bg); color: var(--error-text); }
+    .message.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .message ul { margin: 0; padding-left: 18px; }
+    [hidden] { display: none !important; }
+
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .section-head select { width: auto; margin: 0; }
+    .total { margin: 0 0 12px; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .total small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .nowrap { white-space: nowrap; }
+    .empty { color: var(--muted); }
+    .share { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .bar { width: 90px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--accent); }
+    .count { color: var(--muted); font-weight: 400; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Expense Tracker</h1>
+    <p class="sub">Live data from the API: expenses over GraphQL, categories and summary over REST.</p>
+  </header>
+
+  <main>
+    <div id="page-error" class="message error" role="alert" hidden></div>
+
+    <section id="add-section">
+      <h2>Add an expense</h2>
+      <form id="expense-form" novalidate>
+        <label>Description
+          <input id="description" name="description" type="text" maxlength="255" required autocomplete="off">
+        </label>
+        <div class="row">
+          <label>Amount
+            <input id="amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+          </label>
+          <label>Date
+            <input id="spent-on" name="spent_on" type="date" required>
+          </label>
+        </div>
+        <label>Category
+          <select id="category" name="category_id" required>
+            <option value="">Loading categories…</option>
+          </select>
+        </label>
+        <button id="submit-button" type="submit">Add expense</button>
+        <div id="form-message" class="message" role="status" hidden></div>
+      </form>
+    </section>
+
+    <section id="summary-section">
+      <div class="section-head">
+        <h2>Monthly summary</h2>
+        <select id="summary-month" aria-label="Summary month"></select>
+      </div>
+      <p class="total"><span id="summary-total">–</span><small id="summary-caption">Total spend</small></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Category</th><th class="num">Total</th><th class="num">Share</th></tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="expenses-section">
+      <h2>Expenses <span id="expense-count" class="count"></span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th></tr>
+          </thead>
+          <tbody id="expenses-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    // ---------- helpers ----------
+
+    const $ = (id) => document.getElementById(id);
+    const money = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // Build an element; text is set with textContent so data from the API is never parsed as HTML.
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function today() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    }
+
+    function formatDate(iso) {
+      const [year, month, day] = iso.split("-").map(Number);
+      return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+        day: "numeric", month: "short", year: "numeric",
+      });
+    }
+
+    function formatMonth(yearMonth) {
+      const [year, month] = yearMonth.split("-").map(Number);
+      return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    }
+
+    function showMessage(node, kind, lines) {
+      node.className = `message ${kind}`;
+      node.replaceChildren();
+      if (lines.length === 1) {
+        node.textContent = lines[0];
+      } else {
+        const list = el("ul");
+        lines.forEach((line) => list.append(el("li", line)));
+        node.append(list);
+      }
+      node.hidden = false;
+    }
+
+    // ---------- API access ----------
+
+    class ApiError extends Error {
+      constructor(messages) {
+        super(messages.join("; "));
+        this.messages = messages;
+      }
+    }
+
+    // REST: returns the parsed body, or throws ApiError with readable messages.
+    async function rest(path, options) {
+      const response = await fetch(path, options);
+      if (response.status === 204) return null;
+      const body = await response.json().catch(() => null);
+      if (response.ok) return body;
+
+      const detail = body && body.detail;
+      if (Array.isArray(detail)) {
+        // FastAPI validation errors: [{loc: ["body", "amount"], msg: "..."}]
+        throw new ApiError(detail.map((d) => `${d.loc[d.loc.length - 1]}: ${d.msg}`));
+      }
+      throw new ApiError([typeof detail === "string" ? detail : `Request failed (${response.status})`]);
+    }
+
+    // GraphQL: errors arrive with HTTP 200, inside the body.
+    async function graphql(query, variables) {
+      const response = await fetch("/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, variables }),
+      });
+      const body = await response.json();
+      if (body.errors) throw new ApiError(body.errors.map((e) => e.message));
+      return body.data;
+    }
+
+    const EXPENSES_QUERY = `
+      query {
+        expenses {
+          id
+          amount
+          description
+          spentOn
+          category { name }
+        }
+      }`;
+
+    // ---------- rendering ----------
+
+    function emptyRow(columns, text) {
+      const row = el("tr");
+      const cell = el("td", text, "empty");
+      cell.colSpan = columns;
+      row.append(cell);
+      return row;
+    }
+
+    function renderExpenses(expenses) {
+      const newestFirst = [...expenses].sort(
+        (a, b) => b.spentOn.localeCompare(a.spentOn) || b.id - a.id
+      );
+      const rows = newestFirst.map((expense) => {
+        const row = el("tr");
+        row.dataset.id = expense.id;
+        row.append(
+          el("td", formatDate(expense.spentOn), "nowrap"),
+          el("td", expense.description),
+          el("td", expense.category.name),
+          el("td", money.format(expense.amount), "num")
+        );
+        return row;
+      });
+      $("expenses-body").replaceChildren(...(rows.length ? rows : [emptyRow(4, "No expenses yet.")]));
+      $("expense-count").textContent = `(${expenses.length})`;
+    }
+
+    function renderCategories(categories) {
+      const select = $("category");
+      const previous = select.value;
+      const options = [el("option", categories.length ? "Choose a category" : "No categories yet")];
+      options[0].value = "";
+      categories.forEach((category) => {
+        const option = el("option", category.name);
+        option.value = category.id;
+        options.push(option);
+      });
+      select.replaceChildren(...options);
+      select.value = previous;
+    }
+
+    // The month dropdown offers every month that has expenses, plus the current month.
+    function renderMonthOptions(expenses, preferred) {
+      const select = $("summary-month");
+      const months = new Set(expenses.map((expense) => expense.spentOn.slice(0, 7)));
+      months.add(today().slice(0, 7));
+      const sorted = [...months].sort().reverse();
+
+      const latestWithData = expenses.length
+        ? expenses.map((e) => e.spentOn.slice(0, 7)).sort().pop()
+        : sorted[0];
+      const wanted = preferred || select.value || latestWithData;
+
+      select.replaceChildren(...sorted.map((month) => {
+        const option = el("option", formatMonth(month));
+        option.value = month;
+        return option;
+      }));
+      select.value = sorted.includes(wanted) ? wanted : sorted[0];
+    }
+
+    function renderSummary(summary) {
+      $("summary-total").textContent = money.format(summary.total);
+      $("summary-caption").textContent = `Total spend in ${formatMonth(summary.month)}`;
+      const rows = summary.categories.map((category) => {
+        const row = el("tr");
+        const share = el("td", undefined, "num");
+        const wrap = el("div", undefined, "share");
+        const bar = el("div", undefined, "bar");
+        const fill = el("span");
+        fill.style.width = `${Math.min(category.percentage, 100)}%`;
+        bar.append(fill);
+        wrap.append(bar, el("span", `${category.percentage.toFixed(2)}%`));
+        share.append(wrap);
+        row.append(el("td", category.name), el("td", money.format(category.total), "num"), share);
+        return row;
+      });
+      $("summary-body").replaceChildren(
+        ...(rows.length ? rows : [emptyRow(3, "No spending in this month.")])
+      );
+    }
+
+    // ---------- loading ----------
+
+    async function loadCategories() {
+      renderCategories(await rest("/categories"));           // REST
+    }
+
+    async function loadSummary() {
+      const month = $("summary-month").value;
+      renderSummary(await rest(`/summary?month=${encodeURIComponent(month)}`));   // REST
+    }
+
+    // Reloads the table, then the summary. `month` switches the summary to that month.
+    async function loadExpensesAndSummary(month) {
+      const data = await graphql(EXPENSES_QUERY);            // GraphQL
+      renderExpenses(data.expenses);
+      renderMonthOptions(data.expenses, month);
+      await loadSummary();
+    }
+
+    function showPageError(error) {
+      const lines = error instanceof ApiError ? error.messages : ["Could not reach the server. Is it running?"];
+      showMessage($("page-error"), "error", lines);
+    }
+
+    async function withPageErrors(task) {
+      try {
+        await task();
+        $("page-error").hidden = true;
+      } catch (error) {
+        showPageError(error);
+      }
+    }
+
+    // ---------- form ----------
+
+    async function addExpense(event) {
+      event.preventDefault();
+      const form = $("expense-form");
+      const message = $("form-message");
+      const button = $("submit-button");
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      const payload = {
+        description: $("description").value,
+        amount: $("amount").value,
+        spent_on: $("spent-on").value,
+        category_id: Number($("category").value),
+      };
+
+      button.disabled = true;
+      try {
+        const created = await rest("/expenses", {             // REST
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        showMessage(message, "ok", [
+          `Added "${created.description}" (${money.format(created.amount)}) to ${created.category.name}.`,
+        ]);
+        $("description").value = "";
+        $("amount").value = "";
+        $("description").focus();
+        // Refresh the table and show the summary for the month of the new expense.
+        await withPageErrors(() => loadExpensesAndSummary(created.spent_on.slice(0, 7)));
+      } catch (error) {
+        const lines = error instanceof ApiError ? error.messages : ["Could not reach the server. Is it running?"];
+        showMessage(message, "error", lines);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    // ---------- start ----------
+
+    $("spent-on").value = today();
+    $("expense-form").addEventListener("submit", addExpense);
+    $("summary-month").addEventListener("change", () => withPageErrors(loadSummary));
+
+    withPageErrors(() => Promise.all([loadCategories(), loadExpensesAndSummary()]));
+  </script>
+</body>
+</html>
