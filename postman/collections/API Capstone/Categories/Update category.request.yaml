@@ -1,7 +1,7 @@
 $kind: http-request
 method: PUT
 url: '{{base_url}}/categories/:category_id'
-order: 8000
+order: 6000
 pathVariables:
   - key: category_id
     value: '{{created_category_id}}'

@@ -22,12 +22,6 @@ variables:
   - key: graphql_category_id
     value: ''
     description: Set by GraphQL / Categories with nested expenses; a category that has expenses.
-  - key: graphql_mutation_category_id
-    value: ''
-    description: Set by GraphQL / Mutations setup - create category; the category addExpense uses.
-  - key: graphql_mutation_category_name
-    value: ''
-    description: Set by GraphQL / Mutations setup - create category before it is sent.
   - key: graphql_expense_id
     value: ''
     description: Set by GraphQL / addExpense; used by deleteExpense.

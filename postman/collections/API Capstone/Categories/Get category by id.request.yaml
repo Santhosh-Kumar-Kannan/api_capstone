@@ -1,10 +1,10 @@
 $kind: http-request
 method: GET
 url: '{{base_url}}/categories/:category_id'
-order: 2000
+order: 4000
 pathVariables:
   - key: category_id
-    value: '1'
+    value: '{{created_category_id}}'
 scripts:
   - type: afterResponse
     code: |-
@@ -20,4 +20,6 @@ scripts:
 
       pm.test('status is 200', () => pm.response.to.have.status(200));
       pm.test('response matches the category schema', () => pm.response.to.have.jsonSchema(schema));
-      pm.test('returns the requested category', () => pm.expect(pm.response.json().id).to.eql(1));
+      pm.test('returns the created category', () => {
+        pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get('created_category_id'));
+      });

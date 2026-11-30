@@ -1,7 +1,7 @@
 $kind: http-request
 method: DELETE
 url: '{{base_url}}/categories/:category_id'
-order: 11000
+order: 7000
 pathVariables:
   - key: category_id
     value: '{{created_category_id}}'

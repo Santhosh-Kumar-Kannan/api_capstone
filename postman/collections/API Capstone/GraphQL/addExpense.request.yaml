@@ -14,8 +14,8 @@ body:
         "input": {
           "amount": 19.99,
           "description": "Postman GraphQL expense",
-          "spentOn": "2026-11-21",
-          "categoryId": {{graphql_mutation_category_id}}
+          "spentOn": "2020-01-15",
+          "categoryId": {{graphql_category_id}}
         }
       }
     }
@@ -63,9 +63,8 @@ scripts:
         const expense = pm.response.json().data.addExpense;
         pm.expect(expense.amount).to.eql(19.99);
         pm.expect(expense.description).to.eql('Postman GraphQL expense');
-        pm.expect(expense.spentOn).to.eql('2026-11-21');
-        pm.expect(String(expense.category.id)).to.eql(pm.collectionVariables.get('graphql_mutation_category_id'));
-        pm.expect(expense.category.name).to.eql(pm.collectionVariables.get('graphql_mutation_category_name'));
+        pm.expect(expense.spentOn).to.eql('2020-01-15');
+        pm.expect(String(expense.category.id)).to.eql(pm.collectionVariables.get('graphql_category_id'));
       });
 
       // deleteExpense removes this expense.

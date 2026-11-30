@@ -66,7 +66,7 @@ scripts:
               });
             });
 
-            // The filtered request below uses a category that has expenses.
+            // The filtered query and addExpense below use a category that has expenses.
             const withExpenses = categories.find((category) => category.expenses.length > 0);
             pm.test('at least one category has expenses (run the seed script first)', () => {
               pm.expect(withExpenses).to.not.be.undefined;
