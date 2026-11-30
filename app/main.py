@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app import models  # noqa: F401  (registers models on Base.metadata)
+from app import models  # noqa: F401  (registers models on Base.metadata) 
 from app.database import Base, engine
 from app.graphql import graphql_router
 from app.routes import router
