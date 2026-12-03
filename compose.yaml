@@ -1,0 +1,12 @@
+services:
+  api:
+    build: .
+    image: api-capstone
+    ports:
+      - "8000:8000"
+    volumes:
+      - api-data:/data
+    restart: unless-stopped
+
+volumes:
+  api-data:

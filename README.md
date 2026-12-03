@@ -18,3 +18,22 @@ fastapi dev app/main.py
 - Web page: http://127.0.0.1:8000/
 - REST docs: http://127.0.0.1:8000/docs
 - GraphQL: http://127.0.0.1:8000/graphql
+
+## Run with Docker
+
+No Python setup needed, only Docker:
+
+```
+docker compose up --build
+```
+
+The container seeds the database on first start and serves the app at
+http://127.0.0.1:8000/. Data is kept in a Docker volume, so it survives
+`docker compose down`; use `docker compose down -v` to delete it and start fresh.
+
+Without Compose:
+
+```
+docker build -t api-capstone .
+docker run -p 8000:8000 -v api-data:/data api-capstone
+```
