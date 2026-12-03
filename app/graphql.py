@@ -45,6 +45,10 @@ class ExpenseType:
     def category(self) -> CategoryType:
         return CategoryType.from_model(self.model.category)
 
+    @strawberry.field(description = "")
+    def category_name(self) -> str:
+        return CategoryType.from_model(self.model.category).name
+
     @classmethod
     def from_model(cls, expense: models.Expense) -> "ExpenseType":
         return cls(
